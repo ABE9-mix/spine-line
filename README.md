@@ -1,0 +1,129 @@
+# 脊线 · SpineLine
+
+纯本地、Android 优先的视觉坐姿与久坐提醒 App。Flutter 构建 UI，摄像头画面只在本机推理，不做账号、云端上传和视频留存。
+
+参考了 [linyiLYi/pose-monitor](https://github.com/linyiLYi/pose-monitor) 的产品思路：手机前置/后置摄像头 + 本地姿态模型 + 连续帧去抖 + 语音/触觉提醒。本项目把 17 点 MoveNet + 小分类器的旧方案，换成了 **33 点姿态模型路线 + 纯 Dart 几何分析 + 个性化校准**，并覆盖正面、侧面和自动视角。
+
+## 现在能跑什么
+
+- Flutter UI：今日、趋势、实时监测、本次小结、设置、坐姿校准。
+- Web 预览：`createPoseSource()` 自动切到 `DemoPoseSource`，不调用摄像头，用于看界面和交互。
+- Android：`camera` 取帧 + `google_mlkit_pose_detection` 在设备端推理，33 个关键点回传给纯 Dart `PostureEngine`；默认使用**前置摄像头**，也可在监测页切后置。
+- Android 兼容修复：ML Kit acceleration 带来的 WorkManager 2.7.0 在 Android 16/17 上会在启动时创建 `WorkDatabase` 崩溃，已在 Gradle 里统一提升到 WorkManager 2.12.0；同时只打包 ML Kit base 模型，避免 accurate beta5 的启动 native crash。
+- 坐姿提醒状态机：连续异常去抖、提醒冷却、暂停/继续、久坐计时、本次记录。
+- 骨架与分数平滑：`PoseSmoother` 自适应 EMA 抑制关键点抖动，实时分数再做低通，画面数字不会在阈值附近乱跳；ML Kit 的 `position3D` 按旋转后的像素空间归一化，骨架现在按 CameraPreview 的 cover 裁切对齐到人物。
+- 本地持久化：`shared_preferences` 保存设置和每次监测的分数/问题时长。
+
+> 这是产品级原型，不是医疗器械。阈值和提醒策略应在真实用户、真实工位和不同机型上做一轮校准后再上线。
+
+## 界面预览
+
+![脊线界面总览](docs/screens/overview.png)
+
+| 今日 | 趋势 | 实时监测 |
+| --- | --- | --- |
+| ![今日](docs/screens/01-home.png) | ![趋势](docs/screens/02-trends.png) | ![实时监测](docs/screens/04-monitor.png) |
+
+| 本次小结 | 设置 | 校准 |
+| --- | --- | --- |
+| ![本次小结](docs/screens/05-summary.png) | ![设置](docs/screens/03-settings.png) | ![校准](docs/screens/06-calibration.png) |
+
+## 快速运行
+
+本机 Flutter 位于 `C:\Users\ABE9\.workbuddy\binaries\flutter`（当前 PATH 里的 `flutter` 已指向它）。
+
+```powershell
+cd F:\deepseek\evo\spine_line
+flutter pub get
+flutter analyze
+flutter test
+
+# 看 UI（Web Demo，无摄像头）
+flutter run -d chrome
+
+# 真机（Android，需要 Android SDK / Java 17+）
+flutter run -d <device-id>
+```
+
+Android 构建说明：Flutter 3.47 模板使用 AGP 9.1 / Gradle 9.3.1，需要 JDK 17 或更高；本机已把 JDK 17 放在 `F:\deepseek\evo\tools\jdk17`。`permission_handler_android` 暂时 pin 到 13.0.1（compileSdk 35），避免 14.x 的 compileSdk 37 预览平台问题。
+
+如果只想看设计预览，项目根目录的 `build\web` 里已经有一份构建；也可以在开发服务器启动后用浏览器打开：
+
+- `http://127.0.0.1:5173/`：正常入口
+- `http://127.0.0.1:5173/preview.html?screen=trends`：手机宽度 iframe 预览
+- `...preview.html?screen=monitor` / `settings` / `summary`：快速看各屏
+
+## 安装包
+
+已构建的 Android release（debug key 签名，可直接侧载测试）：
+
+- **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.0>
+- `dist/SpineLine-0.1.0-arm64.apk`（39.0MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
+- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.1MB，较老设备）
+- `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.5MB，模拟器）
+
+安装前请确认手机允许安装未知来源应用；如果是覆盖之前用于调试的旧包，建议先卸载旧版再安装，避免旧的测试记录残留。首次打开需要授予相机权限。当前 release 包只声明 `CAMERA` 和 `WAKE_LOCK` 权限，没有网络、存储、录音权限。默认使用**前置摄像头**，监测页右上角可切换后置。
+
+Android 17 / HyperOS 4 实测修复记录：
+
+- 启动崩溃的根因是 `com.google.mlkit:acceleration:16.0.0-beta2` 传递依赖的 **WorkManager 2.7.0** 在 Android 17 创建 `WorkDatabase` 失败；已在 Gradle 强制升级到 2.12.0。
+- 同时移除 `pose-detection-accurate:18.0.0-beta5`，只保留 base，避免部分设备只打包 accurate 就 native crash。
+- **ML Kit 反射类不能被 R8 裁掉**：release 必须保留 `com.google.mlkit.**`，否则 `PoseRegistrar` 反射构造失败，表现为 `InputImageConverterError` / 无法识别人体。已加入 `android/app/proguard-rules.pro`。
+- 已在 `25053RT47C`（Android 17 / HyperOS 4）上实测：冷启动成功，前置相机约 20–30 FPS，ML Kit `poses=1`，骨架与坐姿指标可输出。
+- 提醒开关现在用 `ListenableBuilder` 监听 `AppController`，切换后立即刷新并持久化。
+
+## 目录结构
+
+```text
+lib/
+  core/
+    theme/              # 颜色、字号、圆角、组件基线
+    widgets/            # SoftCard、ScoreRing、骨架屏、图表等
+  domain/
+    posture_models.dart # 33 关节、评估结果、设置、会话记录
+    posture_engine.dart # 纯 Dart 坐姿分析（正面/侧面/自动）
+  data/
+    local_repository.dart
+    demo_data.dart
+  state/
+    app_controller.dart # 设置、历史、今日统计
+  features/
+    home/               # 今日
+    trends/             # 趋势
+    monitor/            # 实时监测 + 姿态源适配
+    summary/            # 本次小结
+    settings/           # 设置
+    calibration/        # 校准
+    shell/              # 底部导航
+  main.dart
+docs/
+  SOLUTION.md           # 方案、模型、检测规则、路线图
+  DESIGN.md             # UI 设计系统与页面说明
+```
+
+## 关键依赖
+
+| 依赖 | 作用 |
+| --- | --- |
+| `camera` | CameraX / AVFoundation 预览与图像流 |
+| `google_mlkit_pose_detection` | 设备端 33 点姿态检测（ML Kit Pose Detection） |
+| `permission_handler` | 相机权限 |
+| `shared_preferences` | 本地设置与记录 |
+| `wakelock_plus` | 监测期间保持屏幕常亮 |
+
+## 隐私边界
+
+- 无网络权限也能运行核心功能。
+- 原始帧只在内存中转换为 NV21 后送入 ML Kit，不写文件、不上传。
+- 只持久化分数、时长、问题类型和秒数，不保存画面。
+- 摄像头权限被拒绝时，App 仍可查看历史与设置。
+
+## 已知限制
+
+- Android 真机监测需要 App 在前台；Android 对后台摄像头有系统级限制，首版不做后台偷拍式监测。
+- `google_mlkit_pose_detection` 当前只打包 base 模型：`pose-detection-accurate:18.0.0-beta5` 在部分设备（已知 Pixel 6 系列，以及部分 Android 16/17 ROM）只要打包进 APK 就可能在启动阶段 native crash，即使没有调用 accurate。首版以 base 实时流为准，后续可以在确认安全的机型白名单上再加 accurate。
+- 侧面视角下，若只拍到上半身，髋角与腿部交叉不可用，App 会自动降级为头前伸/躯干角度。
+- 目前为规则 + 校准方案，阈值未做临床验证；建议在真实用户上收集匿名关键点统计后再训练轻量时序模型。
+- 校准页已经是完整的产品流程和视觉稿；真机 5 秒基线采集接口在 `CalibrationBaseline` 中预留，首版未把摄像头校准帧写入设置，M1 接上即可。
+- 背景活动、旁人入镜可能影响单人体姿态；后续可加多人体筛选和画面质量提示。
+- 见 `docs/SOLUTION.md` 的「验证计划」与「路线图」。

@@ -1,0 +1,54 @@
+group = "com.google_mlkit_pose_detection"
+version = "1.0"
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:9.1.0")
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: "com.android.library"
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+    }
+}
+
+android {
+    namespace = "com.google_mlkit_pose_detection"
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+    }
+
+    defaultConfig {
+        minSdk = 21
+    }
+
+    dependencies {
+        // 只保留 base 模型。accurate:18.0.0-beta5 在部分设备（Pixel 6 系列、
+        // 部分 Android 16/17 厂商 ROM）即使未显式调用也会在启动时触发 native crash。
+        // 本项目实时流只使用 base，足够 30fps 姿态检测。
+        implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
+    }
+}
