@@ -8,7 +8,7 @@ import '../../domain/posture_models.dart';
 import 'pose_source.dart';
 
 /// Web / 桌面预览使用的模拟姿态源。
-/// 只生成关键点，不读取任何摄像头；Android 真机走 ML Kit 适配器。
+/// 只生成关键点，不读取任何摄像头；Android 真机走 MediaPipe 适配器。
 class DemoPoseSource implements PoseSource {
   DemoPoseSource();
 

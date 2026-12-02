@@ -8,10 +8,11 @@
 
 - Flutter UI：Material 3 深色界面，一级导航为「监测 / 趋势 / 设置」，另有本次小结与校准页面。
 - Web 预览：`createPoseSource()` 自动切到 `DemoPoseSource`，不调用摄像头，用于看界面和交互。
-- Android：`camera` 取帧 + `google_mlkit_pose_detection` 在设备端推理，33 个关键点回传给纯 Dart `PostureEngine`；默认使用**前置摄像头**，也可在监测页切后置。
-- Android 兼容修复：ML Kit acceleration 带来的 WorkManager 2.7.0 在 Android 16/17 上会在启动时创建 `WorkDatabase` 崩溃，已在 Gradle 里统一提升到 WorkManager 2.12.0；同时只打包 ML Kit base 模型，避免 accurate beta5 的启动 native crash。
+- Android 0.1.3：`camera` 取帧 + MediaPipe Pose Landmarker（Apache-2.0，模型 `pose_landmarker_lite`）在设备端推理，33 个关键点回传给纯 Dart `PostureEngine`；默认使用**前置摄像头**，也可在监测页切后置。
+- MediaPipe 原生运行时要求 **Android 9（API 28）及以上**；这是替换 ML Kit 后当前版本的兼容性边界。
+- 0.1.3 不再依赖 Google ML Kit；历史 0.1.2 的 ML Kit / WorkManager 修复记录仅保留在 git 历史中。
 - 坐姿提醒状态机：连续异常去抖、提醒冷却、暂停/继续、久坐计时、本次记录。
-- 骨架与分数平滑：`PoseSmoother` 自适应 EMA 抑制关键点抖动，实时分数再做低通，画面数字不会在阈值附近乱跳；ML Kit 的 `position3D` 按旋转后的像素空间归一化，骨架按 CameraPreview 的 cover 裁切对齐。
+- 骨架与分数平滑：`PoseSmoother` 自适应 EMA 抑制关键点抖动，实时分数再做低通，画面数字不会在阈值附近乱跳；MediaPipe 的归一化关键点按输入图像尺寸换算，骨架按 CameraPreview 的 cover 裁切对齐。
 - 骨架叠加默认关闭；需要调试时在「设置 → 检测 → 显示骨架」打开。不同机型的前置镜像链路可能不同，默认不展示以免误导。
 - 本地持久化：`shared_preferences` 保存设置和每次监测的分数/问题时长。
 
@@ -58,22 +59,26 @@ Android 构建说明：Flutter 3.47 模板使用 AGP 9.1 / Gradle 9.3.1，需要
 
 已构建的 Android release（**release keystore 签名**，可直接侧载测试）：
 
-- **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.2>
-- `dist/SpineLine-0.1.2-arm64.apk`（39.4MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
-- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.4MB，较老设备）
-- `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.9MB，模拟器）
+- **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.3>
+- `dist/SpineLine-0.1.3-arm64.apk`（39.4MB，Android 9+；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
+- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（32.4MB，较老设备）
+- `build/app/outputs/flutter-apk/app-x86_64-release.apk`（44.3MB，模拟器）
 
 安装前请确认手机允许安装未知来源应用；签名已从 debug key 换成独立 release keystore，**从旧 debug 签名版本升级必须先卸载旧版**，否则 Android 会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。首次打开需要授予相机权限。当前 release 包只声明 `CAMERA` 和 `WAKE_LOCK` 权限，没有网络、存储、录音权限。默认使用**前置摄像头**，监测页右上角可切换后置。
 
 签名密钥位于本机 `android/keystore/spine-line-release.jks`，密码配置在 `android/key.properties`，两者都被 `.gitignore` 排除，不会提交到仓库；克隆仓库后按 `android/key.properties.example` 配置自己的 keystore。缺少配置时 release 会回退到 debug key，仅供本地调试，不要用于发布。
 
-Android 17 / HyperOS 4 实测修复记录：
+## F-Droid 状态
 
-- 启动崩溃的根因是 `com.google.mlkit:acceleration:16.0.0-beta2` 传递依赖的 **WorkManager 2.7.0** 在 Android 17 创建 `WorkDatabase` 失败；已在 Gradle 强制升级到 2.12.0。
-- 同时移除 `pose-detection-accurate:18.0.0-beta5`，只保留 base，避免部分设备只打包 accurate 就 native crash。
-- **ML Kit 反射类不能被 R8 裁掉**：release 必须保留 `com.google.mlkit.**`，否则 `PoseRegistrar` 反射构造失败，表现为 `InputImageConverterError` / 无法识别人体。已加入 `android/app/proguard-rules.pro`。
-- 已在 `25053RT47C`（Android 17 / HyperOS 4）上实测：冷启动成功，前置相机约 20–30 FPS，ML Kit `poses=1`，骨架与坐姿指标可输出。
-- 提醒开关现在用 `ListenableBuilder` 监听 `AppController`，切换后立即刷新并持久化。
+0.1.3 已移除 Google ML Kit，改用 Apache-2.0 的 MediaPipe Pose Landmarker；项目使用 Apache-2.0 `LICENSE`，不再内置 MiSans 字体，并提供了 `fastlane/metadata/android/zh-CN` 元数据。MediaPipe 原生运行时要求 Android 9（API 28+），且 native runtime 仍需要在 F-Droid 构建配方中做一次可重复构建验证。
+
+0.1.3 迁移记录：
+
+- 从 Google ML Kit Pose Detection 切换到 **MediaPipe Pose Landmarker**（`mediapipe_vision` 0.5.0，Apache-2.0），移除 `google_mlkit_pose_detection` 与本地插件副本。
+- MediaPipe 原生运行时要求 **Android 9 / API 28+**；0.1.2 的 ML Kit/WorkManager 历史兼容修复不再适用。
+- 内置 `pose_landmarker_lite.task`（Apache-2.0），启动时不下载模型。
+- 骨架叠加默认关闭；需要调试时在「设置 → 检测 → 显示骨架」打开。
+- 提醒开关使用 `ListenableBuilder` 监听 `AppController`，切换后立即刷新并持久化。
 
 ## 目录结构
 
@@ -92,12 +97,13 @@ lib/
     app_controller.dart # 设置、历史、今日统计
   features/
     trends/             # 趋势
-    monitor/            # 实时监测 + 姿态源适配
+    monitor/            # 实时监测 + MediaPipe 姿态源适配
     summary/            # 本次小结
     settings/           # 设置
     calibration/        # 校准
     shell/              # 底部导航
   main.dart
+assets/mediapipe/       # pose_landmarker_lite.task + manifest
 docs/
   SOLUTION.md           # 方案、模型、检测规则、路线图
   DESIGN.md             # UI 设计系统与页面说明
@@ -108,7 +114,7 @@ docs/
 | 依赖 | 作用 |
 | --- | --- |
 | `camera` | CameraX / AVFoundation 预览与图像流 |
-| `google_mlkit_pose_detection` | 设备端 33 点姿态检测（ML Kit Pose Detection） |
+| `mediapipe_vision` | 设备端 33 点姿态检测（MediaPipe Pose Landmarker，Apache-2.0） |
 | `permission_handler` | 相机权限 |
 | `shared_preferences` | 本地设置与记录 |
 | `wakelock_plus` | 监测期间保持屏幕常亮 |
@@ -116,14 +122,14 @@ docs/
 ## 隐私边界
 
 - 无网络权限也能运行核心功能。
-- 原始帧只在内存中转换为 NV21 后送入 ML Kit，不写文件、不上传。
+- 原始帧只在内存中转换为 RGBA 后送入 MediaPipe，不写文件、不上传。
 - 只持久化分数、时长、问题类型和秒数，不保存画面。
 - 摄像头权限被拒绝时，App 仍可查看历史与设置。
 
 ## 已知限制
 
 - Android 真机监测需要 App 在前台；Android 对后台摄像头有系统级限制，首版不做后台偷拍式监测。
-- `google_mlkit_pose_detection` 当前只打包 base 模型：`pose-detection-accurate:18.0.0-beta5` 在部分设备（已知 Pixel 6 系列，以及部分 Android 16/17 ROM）只要打包进 APK 就可能在启动阶段 native crash，即使没有调用 accurate。首版以 base 实时流为准，后续可以在确认安全的机型白名单上再加 accurate。
+- 当前 0.1.3 的 MediaPipe 原生运行时要求 Android 9（API 28）；Android 8.x 及更早版本不再支持。低端设备建议使用 `pose_landmarker_lite` 并降低分析帧率（性能优化路线见 `docs/PERFORMANCE.md`）。
 - 侧面视角下，若只拍到上半身，髋角与腿部交叉不可用，App 会自动降级为头前伸/躯干角度。
 - 目前为规则 + 校准方案，阈值未做临床验证；建议在真实用户上收集匿名关键点统计后再训练轻量时序模型。
 - 校准页当前是 M3 说明页，按钮显示「校准接口准备中」，因为 `CalibrationBaseline` 还没有接入 UI 采集流程；接上基线后即可启用真实校准。

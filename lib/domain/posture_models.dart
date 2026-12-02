@@ -92,7 +92,7 @@ class PoseFrame {
   final DateTime timestamp;
   final bool mirrored;
 
-  /// ML Kit 返回的是图像像素坐标；绘制骨架时用这个尺寸归一化。
+  /// 姿态模型返回的归一化坐标换算出图像像素坐标；绘制骨架时用这个尺寸归一化。
   final double imageWidth;
   final double imageHeight;
   final int rotationDegrees;

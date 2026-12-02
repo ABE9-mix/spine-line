@@ -50,12 +50,13 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppFonts {
-  /// 中文优先 MiSans / OPPOSans（如设备已安装），否则走系统中文无衬线。
-  static const family = 'MiSans';
+  /// F-Droid 兼容：不内置非自由字体，使用系统无衬线（Android 上为 Noto Sans CJK）。
+  static const family = 'sans-serif';
   static const fallback = <String>[
+    'Noto Sans CJK SC',
+    'Noto Sans SC',
     'OPPOSans',
     'HarmonyOS Sans SC',
-    'Noto Sans SC',
     'PingFang SC',
     'Microsoft YaHei',
   ];

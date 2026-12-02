@@ -17,7 +17,7 @@
 
 | 维度 | pose-monitor 旧方案 | 脊线 |
 | --- | --- | --- |
-| 姿态模型 | MoveNet Thunder，17 个 COCO 关键点 | ML Kit Pose Detection，33 个关键点，含可见度与 z 值 |
+| 姿态模型 | MoveNet Thunder，17 个 COCO 关键点 | MediaPipe Pose Landmarker，33 个关键点，含可见度与 z 值 |
 | 分类方式 | 全连接网络，用 876 张图片训练 3 类 | 纯 Dart 几何规则 + EMA 平滑 + 个人基线校准 |
 | 视角 | 主要是后置摄像头侧前方；后加前置但主要上半身 | 正面 / 侧面 / 自动，按肩宽与耳朵可见度判断 |
 | 反馈 | 连续 30 帧 + 30 帧后语音 | 连续时间 + 严重度 + 冷却 + 触觉/系统提示音；可暂停 |
@@ -28,51 +28,44 @@
 
 ## 3. 模型选型
 
-### 默认：ML Kit Pose Detection（Android 首版）
+### 当前：MediaPipe Pose Landmarker（0.1.3）
 
-- 33 个关键点：鼻、眼、耳、嘴、肩、肘、腕、髋、膝、踝、脚跟、脚尖。
-- 单人、实时流模式；模型随 App 静态链接，不依赖云端。
-- 基础模型适合实时流；精确模型适合静态图或校准帧。当前 Android 包只保留 base：`pose-detection-accurate:18.0.0-beta5` 在部分设备上只要被依赖就可能于启动阶段 native crash（已知 Pixel 6 系列；部分厂商 Android 16/17 ROM 也出现同类问题），因此精确模型后续只在确认安全的机型白名单上启用。
-- 设备端推理，关键点通过 MethodChannel 回 Dart，原始帧不出原生层。
-- 依赖：`google_mlkit_pose_detection`（Google ML Kit 的 Flutter 封装，模型仍由 Google ML Kit 原生 SDK 执行）。
+- 使用 `mediapipe_vision` 0.5.0，`PoseLandmarker` 33 点 + world landmarks。
+- 模型 `pose_landmarker_lite.task`（Apache-2.0）打包进 APK，启动时不下载模型。
+- 单人实时流，CPU 推理；Android 原生运行时要求 **Android 9 / API 28+**。
+- 相机帧在 Dart 层从 NV21/YUV420 转 RGBA，再用 `VisionImage.fromPixels` 送入 MediaPipe；原始帧不落盘。
+- 代码入口：`lib/features/monitor/pose_source_mediapipe.dart`。
 
-**为什么适合这个产品**：姿态提醒是低频决策（每秒 8–12 帧就够），不需要 30fps 的极限性能；33 点比 17 点多了耳朵、脚尖等信息，侧面头前伸和正面高低肩都更可靠。
+**为什么适合这个产品**：姿态提醒是低频决策（每秒 8–12 帧就够），MediaPipe Pose Landmarker 的 33 点覆盖耳朵、髋、膝、踝，侧面头前伸和正面高低肩都更可靠；Apache-2.0 依赖也比 ML Kit 更适合 F-Droid 方向的发行。
 
-### 备选：MediaPipe Pose Landmarker（后续多端）
+### 备选：LiteRT / TFLite MoveNet
 
-- 官方 `mediapipe_vision` Flutter 包支持 Android/iOS/Web/Windows，Pose Landmarker 提供 33 点 + world landmarks。
-- 适合后续把同一套 `PostureEngine` 复用到 Web/桌面；但相机管线要自己接，Android 首版不把它作为默认依赖，避免一次引入两套推理栈。
-- 模型可选 lite/full/heavy；首版如切到它，建议 full 作为默认、heavy 只用于校准/高精度模式。
-
-### 备选：RTMPose-s LiteRT（高性能自部署）
-
-- 17 点 COCO，RTMPose-s 在移动端 GPU 上延迟很低；适合未来做自定义训练或需要更高关键点精度的版本。
-- 需要自建前后处理、模型转换与机型适配，首版不引入。
+- MoveNet Lightning/Thunder 是 Apache-2.0 模型，可用 `flutter_litert` 直接推理；17 点对髋/膝足够，但没有耳朵，侧面头前伸需要额外处理。
+- 适合需要 Android 8 以下兼容或进一步降低包体的版本，需要自建前后处理和坐标映射。
 
 ### 不采用
 
-- MoveNet + 小 FC 分类器：分类器对人物、衣着、椅子、镜头高度敏感，训练样本只有几百张，跨域误报高；而且 17 点没有耳朵，侧面头前伸不稳。
-- 直接上大模型（如 RTMPose-L / Heavy）：手机发热和耗电不划算，坐姿提醒不需要。
+- ML Kit Pose Detection：proprietary SDK，F-Droid 主仓库不允许（0.1.3 已移除）。
+- 直接上大模型（RTMPose-L / Heavy）：手机发热和耗电不划算，坐姿提醒不需要。
 
 ## 4. 端到端管线
 
 ```mermaid
 flowchart LR
-  A[CameraX / camera] --> B[MlKitPoseSource<br/>33 landmarks]
+  A[CameraX / camera] --> B[MediaPipePoseSource<br/>33 landmarks]
   B --> C[PostureEngine<br/>视角 / 指标 / severity]
   C --> D[MonitorSessionController<br/>去抖 / 冷却 / 久坐]
   D --> E[Flutter UI<br/>骨架 / 分数 / 提醒]
   D --> F[(LocalRepository)]
   G[DemoPoseSource] --> C
-  H[MediaPipe / RTMPose<br/>后续] -.-> B
 ```
 
 ```text
 CameraX / camera plugin
         │  (YUV420 / NV21, 480–720p, 8–12 fps)
         ▼
-MlKitPoseSource  ── 原始帧只在原生/内存中
-        │  33 landmarks + likelihood
+MediaPipePoseSource  ── 原始帧只在内存中
+        │  33 landmarks + visibility
         ▼
 PoseFrame (纯 Dart，33 Joint)
         │
@@ -180,27 +173,23 @@ MonitorSessionController (状态机 / 计时 / 提醒)
       │
       ├── PostureEngine (纯 Dart, 100% 可单测)
       └── PoseSource (接口)
-              ├── MlKitPoseSource (Android/iOS 首版)
-              ├── DemoPoseSource (Web/CI)
-              └── MediaPipePoseSource (未来 Web/桌面)
+              ├── MediaPipePoseSource (Android 当前)
+              └── DemoPoseSource (Web/CI)
 ```
 
 - `PostureEngine` 不 import Flutter，也不 import 任何相机/ML 库；可以用标准 Dart 单测覆盖。
 - `PoseSource` 只暴露 `Stream<PoseFrame>`、预览 Widget、切换摄像头；换模型只改适配层。
-- 多端顺序：Android（当前）→ iOS（`camera` 有 AVFoundation 实现，ML Kit iOS 支持）→ Web（MediaPipe/WASM + `mediapipe_vision`）→ 桌面（`mediapipe_vision`）。
+- 多端顺序：Android（当前，MediaPipe）→ iOS（`camera` 有 AVFoundation 实现，MediaPipe iOS 支持）→ Web（MediaPipe/WASM + `mediapipe_vision`）→ 桌面（`mediapipe_vision`）。
 - 视觉层使用 Material 3 + 自定义 tokens，不依赖平台专属控件；手机宽度自适应，未来平板用双栏。
 
-### 7.1 Android 16/17 / HyperOS 兼容性修复
+### 7.1 0.1.3 迁移与兼容性
 
-已实测并在真机（Android 17 / HyperOS 4）上验证：
-
-- **启动崩溃 1：WorkManager 2.7.0**。`com.google.mlkit:acceleration:16.0.0-beta2` 会传递依赖 `androidx.work:work-runtime:2.7.0`，该版本在 Android 17 上初始化 `androidx.startup.InitializationProvider` 时创建 `WorkDatabase` 失败，App 在启动阶段直接死亡。Gradle 已统一 force 到 `androidx.work:work-runtime:2.12.0` / `work-runtime-ktx:2.12.0` / `work-multiprocess:2.12.0`。
-- **启动崩溃 2：pose-detection-accurate:18.0.0-beta5**。该 artifact 在部分设备（已知 Pixel 6 系列，部分 Android 16/17 ROM）只要被打包就可能触发 MediaPipe native crash，即使没有调用 accurate。当前 Android 包只保留 `pose-detection` base。
+- **姿态 SDK**：从 Google ML Kit 切换到 MediaPipe Pose Landmarker；`google_mlkit_pose_detection` 和本地插件副本已删除。
+- **Android 版本**：MediaPipe 原生运行时要求 API 28（Android 9）；0.1.3 的 `minSdk=28`。Android 8.x 及更早版本不再支持。
 - **默认摄像头**：坐姿监测默认使用**前置摄像头**（`PoseCameraFacing.front`），监测页右上角可切后置。
-- **R8 / ProGuard**：ML Kit 通过反射加载 `PoseRegistrar`，release 必须保留 `com.google.mlkit.**` 等类；否则会出现 `InputImageConverterError` / 始终 `poses=0`。当前规则在 `android/app/proguard-rules.pro`。
-- **相机帧**：CameraX 的 NV21 平面可能带行对齐 padding，已裁成标准 NV21 后再交给 ML Kit；这也是之前“有预览、但一直找不到人体”的根因之一。
-- **抖动**：新增 `PoseSmoother`，对 33 个关键点做自适应 EMA（静止时强平滑，快速动作时提升响应），骨架和 `PostureEngine` 都使用平滑后的帧；实时分数再经过一层低通，避免数字和提醒状态在阈值附近跳变。
-- **骨架坐标**：ML Kit 的 `position3D` 在应用 rotation 后是**旋转后图像像素坐标**，`PoseFrame` 使用旋转后的宽高，`SkeletonPainter` 再按 CameraPreview 的 cover 裁切做同样的缩放/居中，骨架才贴合人物而不是漂在画面另一侧。
+- **相机帧**：CameraX 的 NV21/YUV420 帧在 Dart 层转 RGBA 后送入 MediaPipe；原始帧不写磁盘。
+- **抖动**：`PoseSmoother` 对 33 个关键点做自适应 EMA，骨架和 `PostureEngine` 都使用平滑后的帧；实时分数再做低通。
+- **骨架坐标**：MediaPipe 返回归一化坐标，`PoseFrame` 乘以结果宽高；`SkeletonPainter` 按 CameraPreview 的 cover 裁切映射。骨架仍默认关闭，只用于调试。
 
 ## 8. 性能目标
 
@@ -211,7 +200,7 @@ MonitorSessionController (状态机 / 计时 / 提醒)
 | 启动 | 冷启动到可监测 < 2s（模型随包） |
 | 内存 | 峰值 < 250MB |
 | 耗电 | 30 分钟监测 < 8% 电量（目标，实测校准） |
-| 包体 | 首版 < 100MB（ML Kit Pose + 依赖） |
+| 包体 | 0.1.3 clean arm64 APK 约 39.4MB（MediaPipe lite + 依赖） |
 
 优化顺序：降低分析分辨率 → 丢帧而不是排队 → 只在有姿态时跑分析 → GPU delegate 可选 → 高负载自动降帧。
 
@@ -225,14 +214,15 @@ MonitorSessionController (状态机 / 计时 / 提醒)
 
 ## 10. 路线图
 
-- **M0（本仓库）**：Flutter UI + 纯 Dart 检测 + Android ML Kit 适配 + 演示数据。
+- **M0（本仓库）**：Flutter UI + 纯 Dart 检测 + Android MediaPipe 适配 + 演示数据。
 - **M1**：真机调试、相机方向/镜像校准、前台常亮、TTS、通知权限、低端机降级。
-- **M2**：iOS 适配；Web 用 MediaPipe Pose Landmarker；平板双栏。
+- **M2**：iOS 适配；Web 复用 MediaPipe/WASM；平板双栏。
 - **M3**：连续 7 天趋势、个人基线、提醒时段学习（只学本地聚合数据）。
 - **M4**：可选训练轻量时序模型（输入 33 点序列，输出问题概率），保留规则作为兜底与解释层。
 
 ## 11. 许可与归属
 
-- 本项目代码为原型实现；ML Kit / MediaPipe 模型遵循各自上游许可。
+- 本项目代码采用 Apache License 2.0；完整文本见根目录 `LICENSE`。
+- 当前使用 MediaPipe Pose Landmarker / `mediapipe_vision`（Apache-2.0）；`pose_landmarker_lite.task` 为 Apache-2.0 模型。
 - 参考项目 `linyiLYi/pose-monitor` 为 Apache-2.0；本方案仅参考产品思路，不复用其代码或模型。
-- UI 使用 MiSans 字体（小米发布，允许在 App 中使用；需在应用内注明使用了 MiSans）。
+- 0.1.3 起不内置 MiSans 字体，使用系统无衬线字体，避免额外字体资产许可问题。

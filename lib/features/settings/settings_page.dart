@@ -226,7 +226,7 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded),
                       title: Text('脊线'),
-                      subtitle: Text('纯本地视觉坐姿提醒 · MiSans 字体'),
+                      subtitle: Text('纯本地视觉坐姿提醒 · 系统无衬线字体'),
                       trailing: Text('0.1.0'),
                     ),
                   ],

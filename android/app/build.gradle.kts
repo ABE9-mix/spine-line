@@ -34,7 +34,8 @@ android {
         applicationId = "com.spineline.spine_line"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // MediaPipe's native vision runtime requires Android 9 (API 28).
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -79,16 +80,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
-}
-
-configurations.configureEach {
-    resolutionStrategy {
-        // ML Kit acceleration 16.0.0-beta2 依赖 WorkManager 2.7.0；
-        // 该版本在 Android 16/17 上创建 WorkDatabase 会失败。
-        force("androidx.work:work-runtime:2.12.0")
-        force("androidx.work:work-runtime-ktx:2.12.0")
-        force("androidx.work:work-multiprocess:2.12.0")
     }
 }
 

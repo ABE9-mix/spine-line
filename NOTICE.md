@@ -1,8 +1,12 @@
 # NOTICE
 
+## 项目许可证
+
+本项目源码采用 **Apache License 2.0** 发布，完整文本见仓库根目录 `LICENSE`。
+
 ## 字体
 
-本应用内置 **MiSans Regular** 字体。MiSans 由小米科技有限责任公司发布，遵循《MiSans 字体知识产权许可协议》，允许在 App 等作品中使用；本项目在「设置 → 关于」和本文件中注明使用了 MiSans 字体。
+0.1.3 起不再内置 MiSans 字体，使用 Android / 系统自带的 Noto Sans CJK 等无衬线字体；不随 APK 分发额外字体文件。
 
 ## 图标
 
@@ -14,6 +18,7 @@ Material Icons 由 Google 提供，遵循 Apache License 2.0。
 
 ## 模型与 SDK
 
-- Android 首版使用 Google ML Kit Pose Detection（通过 `google_mlkit_pose_detection` Flutter 封装）。
-- 后续可切换 MediaPipe Pose Landmarker、RTMPose LiteRT 等方案；各自遵循上游许可。
-- 所有模型推理在设备本地完成。
+- Android 0.1.3 使用 **MediaPipe Pose Landmarker**（Flutter 包 `mediapipe_vision` 0.5.0，Apache-2.0）。
+- `pose_landmarker_lite.task` 模型为 Google MediaPipe 官方模型，Apache-2.0。
+- MediaPipe 原生运行时来自 Google MediaPipe（Apache-2.0）；其上游 NOTICE 说明 Tasks API 可能上报匿名的性能/使用指标，不上传图像、音频或文本输入。本项目 Android Manifest 移除了 `INTERNET` 权限，运行时没有网络上传路径。
+- 0.1.2 及更早版本曾使用 Google ML Kit Pose Detection；相关代码和依赖已在 0.1.3 移除。
