@@ -2,31 +2,31 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 /// 脊线 · 设计变量
-/// 取自「清新自然」方向：浅苔底色、白卡片、森林绿主色，赭金只做图形点缀。
+/// 深色优先：深炭底、低眩光表面、柔和语义色；视频始终是主视觉。
 abstract final class AppColors {
-  static const bg = Color(0xFFF3F7F2);
-  static const bgDeep = Color(0xFFEAF1E8);
-  static const surface = Color(0xFFFFFFFF);
-  static const surfaceSoft = Color(0xFFF8FAF6);
-  static const ink = Color(0xFF1F2A22);
-  static const inkSoft = Color(0xFF34443A);
-  static const muted = Color(0xFF56665A);
-  static const mutedLight = Color(0xFF7A8A7D);
-  static const line = Color(0xFFDCE6DA);
-  static const lineStrong = Color(0xFFC6D4C4);
-  static const primary = Color(0xFF2F7D4F);
-  static const primaryDeep = Color(0xFF1E5B38);
-  static const primaryDark = Color(0xFF143D28);
-  static const primarySoft = Color(0xFFE3EFE4);
-  static const accent = Color(0xFFC9962A);
-  static const accentSoft = Color(0xFFF5EACD);
-  static const good = Color(0xFF2F7D4F);
-  static const warn = Color(0xFFC1872E);
-  static const bad = Color(0xFFB96045);
-  static const badSoft = Color(0xFFF4E4DE);
-  static const cream = Color(0xFFF7F4EA);
-  static const white = Color(0xFFFFFFFF);
-  static const shadow = Color(0x14203D2B);
+  static const bg = Color(0xFF0F1115);
+  static const bgDeep = Color(0xFF0B0D11);
+  static const surface = Color(0xFF171A21);
+  static const surfaceSoft = Color(0xFF1F242E);
+  static const ink = Color(0xFFECEFF4);
+  static const inkSoft = Color(0xFFC8D0DC);
+  static const muted = Color(0xFF9AA3B2);
+  static const mutedLight = Color(0xFF667085);
+  static const line = Color(0x14FFFFFF);
+  static const lineStrong = Color(0xFF2A303B);
+  static const primary = Color(0xFF4ADE80);
+  static const primaryDeep = Color(0xFF34D399);
+  static const primaryDark = Color(0xFF171A21);
+  static const primarySoft = Color(0xFF1F242E);
+  static const accent = Color(0xFFFBBF24);
+  static const accentSoft = Color(0xFF3A2E1A);
+  static const good = Color(0xFF4ADE80);
+  static const warn = Color(0xFFFBBF24);
+  static const bad = Color(0xFFF87171);
+  static const badSoft = Color(0xFF3A1F22);
+  static const cream = Color(0xFFECEFF4);
+  static const white = Color(0xFFECEFF4);
+  static const shadow = Color(0x66000000);
 }
 
 abstract final class AppRadius {
@@ -62,103 +62,133 @@ abstract final class AppFonts {
 }
 
 ThemeData buildAppTheme() {
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xFF5FAF7A),
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: const Color(0xFF8BDBAA),
+        onPrimary: const Color(0xFF0F1115),
+        primaryContainer: const Color(0xFF1D3A2A),
+        onPrimaryContainer: const Color(0xFFC8F5D5),
+        secondary: const Color(0xFF9DC4FF),
+        onSecondary: const Color(0xFF0F1115),
+        secondaryContainer: const Color(0xFF243247),
+        onSecondaryContainer: const Color(0xFFD8E7FF),
+        tertiary: const Color(0xFFF6C96B),
+        onTertiary: const Color(0xFF2A210F),
+        tertiaryContainer: const Color(0xFF3A2E1A),
+        onTertiaryContainer: const Color(0xFFFFE2A6),
+        error: const Color(0xFFFFB4AB),
+        onError: const Color(0xFF690005),
+        errorContainer: const Color(0xFF3A1F22),
+        onErrorContainer: const Color(0xFFFFDAD6),
+        surface: const Color(0xFF0F1115),
+        surfaceContainerLowest: const Color(0xFF0B0D11),
+        surfaceContainerLow: const Color(0xFF171A21),
+        surfaceContainer: const Color(0xFF1B2028),
+        surfaceContainerHigh: const Color(0xFF222832),
+        surfaceContainerHighest: const Color(0xFF2A303B),
+        onSurface: const Color(0xFFECEFF4),
+        onSurfaceVariant: const Color(0xFFAAB4C0),
+        outline: const Color(0xFF7A8490),
+        outlineVariant: const Color(0xFF3A424D),
+      );
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: AppColors.bg,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
     fontFamily: AppFonts.family,
     fontFamilyFallback: AppFonts.fallback,
-    colorScheme: const ColorScheme.light(
-      primary: AppColors.primary,
-      onPrimary: AppColors.white,
-      primaryContainer: AppColors.primarySoft,
-      onPrimaryContainer: AppColors.primaryDark,
-      secondary: AppColors.accent,
-      onSecondary: AppColors.ink,
-      surface: AppColors.surface,
-      onSurface: AppColors.ink,
-      outline: AppColors.line,
-      error: AppColors.bad,
-    ),
   );
 
   final text = base.textTheme
       .apply(
-        bodyColor: AppColors.ink,
-        displayColor: AppColors.ink,
+        bodyColor: scheme.onSurface,
+        displayColor: scheme.onSurface,
         fontFamily: AppFonts.family,
         fontFamilyFallback: AppFonts.fallback,
       )
       .copyWith(
-        displayLarge: const TextStyle(
-          fontSize: 56,
-          height: 1.02,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -1.8,
-          color: AppColors.ink,
+        displayLarge: TextStyle(
+          fontSize: 57,
+          height: 1.12,
+          fontWeight: FontWeight.w400,
+          letterSpacing: -0.25,
+          color: scheme.onSurface,
         ),
-        displayMedium: const TextStyle(
-          fontSize: 44,
-          height: 1.05,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -1.2,
-          color: AppColors.ink,
-        ),
-        headlineLarge: const TextStyle(
-          fontSize: 32,
+        displayMedium: TextStyle(
+          fontSize: 45,
           height: 1.16,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.7,
-          color: AppColors.ink,
+          fontWeight: FontWeight.w400,
+          color: scheme.onSurface,
         ),
-        headlineMedium: const TextStyle(
-          fontSize: 26,
-          height: 1.2,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.4,
-          color: AppColors.ink,
+        displaySmall: TextStyle(
+          fontSize: 36,
+          height: 1.22,
+          fontWeight: FontWeight.w400,
+          color: scheme.onSurface,
         ),
-        titleLarge: const TextStyle(
-          fontSize: 20,
+        headlineLarge: TextStyle(
+          fontSize: 32,
           height: 1.25,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
         ),
-        titleMedium: const TextStyle(
+        headlineMedium: TextStyle(
+          fontSize: 28,
+          height: 1.29,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        headlineSmall: TextStyle(
+          fontSize: 24,
+          height: 1.33,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 22,
+          height: 1.27,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        titleMedium: TextStyle(
           fontSize: 16,
-          height: 1.35,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
+          height: 1.5,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
         ),
-        bodyLarge: const TextStyle(
+        bodyLarge: TextStyle(
           fontSize: 16,
           height: 1.6,
           fontWeight: FontWeight.w400,
-          color: AppColors.ink,
+          color: scheme.onSurface,
         ),
-        bodyMedium: const TextStyle(
+        bodyMedium: TextStyle(
           fontSize: 14,
-          height: 1.6,
+          height: 1.57,
           fontWeight: FontWeight.w400,
-          color: AppColors.inkSoft,
+          color: scheme.onSurface,
         ),
-        bodySmall: const TextStyle(
+        bodySmall: TextStyle(
           fontSize: 12,
           height: 1.5,
           fontWeight: FontWeight.w400,
-          color: AppColors.muted,
+          color: scheme.onSurfaceVariant,
         ),
-        labelLarge: const TextStyle(
+        labelLarge: TextStyle(
           fontSize: 14,
-          height: 1.2,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-        ),
-        labelMedium: const TextStyle(
-          fontSize: 12,
-          height: 1.2,
+          height: 1.43,
           fontWeight: FontWeight.w500,
-          color: AppColors.muted,
+          color: scheme.onSurface,
+        ),
+        labelMedium: TextStyle(
+          fontSize: 12,
+          height: 1.33,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurfaceVariant,
         ),
       );
 
@@ -167,91 +197,116 @@ ThemeData buildAppTheme() {
     splashFactory: InkSparkle.splashFactory,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       },
     ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
-      foregroundColor: AppColors.ink,
+      foregroundColor: scheme.onSurface,
       titleTextStyle: TextStyle(
         fontFamily: AppFonts.family,
         fontFamilyFallback: AppFonts.fallback,
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        fontSize: 22,
+        fontWeight: FontWeight.w400,
+        color: scheme.onSurface,
       ),
     ),
-    dividerTheme: const DividerThemeData(
-      color: AppColors.line,
+    dividerTheme: DividerThemeData(
+      color: scheme.outlineVariant,
       thickness: 1,
       space: 1,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: AppColors.white,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: AppFonts.family,
           fontSize: 15,
           fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.ink,
+        foregroundColor: scheme.onSurface,
         minimumSize: const Size(0, 48),
-        side: const BorderSide(color: AppColors.lineStrong),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+        side: BorderSide(color: scheme.outline),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: AppFonts.family,
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: scheme.secondary,
+        minimumSize: const Size(48, 48),
+        shape: const StadiumBorder(),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (state) => state.contains(WidgetState.selected)
-            ? AppColors.white
-            : AppColors.white,
+            ? scheme.onPrimary
+            : scheme.onSurfaceVariant,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (state) => state.contains(WidgetState.selected)
-            ? AppColors.primary
-            : AppColors.lineStrong,
+            ? scheme.primary
+            : scheme.surfaceContainerHighest,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackOutlineColor: WidgetStatePropertyAll(scheme.outlineVariant),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: AppColors.primary,
-      inactiveTrackColor: AppColors.line,
-      thumbColor: AppColors.primaryDark,
-      overlayColor: AppColors.primary.withValues(alpha: 0.10),
+      activeTrackColor: scheme.primary,
+      inactiveTrackColor: scheme.surfaceContainerHighest,
+      thumbColor: scheme.primary,
+      overlayColor: scheme.primary.withValues(alpha: 0.12),
       trackHeight: 3,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.ink,
-      contentTextStyle: const TextStyle(
-        color: AppColors.white,
+      backgroundColor: scheme.surfaceContainerHighest,
+      contentTextStyle: TextStyle(
+        color: scheme.onSurface,
         fontFamily: AppFonts.family,
-        fontSize: 13,
+        fontSize: 14,
       ),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surfaceContainer,
+      indicatorColor: scheme.secondaryContainer,
+      elevation: 0,
+      height: 80,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: AppFonts.family,
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant,
+        ),
       ),
     ),
   );

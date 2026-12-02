@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_widgets.dart';
-import '../../core/widgets/charts.dart';
 import '../../domain/posture_models.dart';
 import '../../state/app_controller.dart';
-import '../calibration/calibration_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.controller});
@@ -17,249 +13,233 @@ class SettingsPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final s = controller.settings;
+        final settings = controller.settings;
+        final scheme = Theme.of(context).colorScheme;
+        final textTheme = Theme.of(context).textTheme;
+
         return SafeArea(
           bottom: false,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    Row(
-                      children: [
-                        const BrandMark(compact: true),
-                        const Spacer(),
-                        AppPill(
-                          label: 'v0.1.0',
-                          background: AppColors.surface,
-                          foreground: AppColors.muted,
-                          border: const BorderSide(color: AppColors.line),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 30),
-                    Text(
-                      '设置',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      '所有偏好都保存在本机，随时可以关掉。',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 20),
-                    _PrivacyCard(),
-                    const SizedBox(height: 26),
-                    const SectionHeader(
-                      title: '提醒',
-                      subtitle: '不是监督，是给身体一个温和的提示。',
-                    ),
-                    SoftCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 4,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+            children: [
+              Text('设置', style: textTheme.displaySmall),
+              const SizedBox(height: 4),
+              Text(
+                '所有偏好保存在本机，随时可以关掉。',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                color: scheme.primaryContainer.withValues(alpha: 0.5),
+                child: ListTile(
+                  minVerticalPadding: 16,
+                  leading: Icon(
+                    Icons.lock_outline_rounded,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('本地模式'),
+                  subtitle: const Text('模型随 App 安装，画面不出手机；没有账号，也没有云端上传。'),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionTitle('提醒'),
+              Card(
+                color: scheme.surfaceContainerLow,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.accessibility_new_rounded),
+                      title: const Text('坐姿提醒'),
+                      subtitle: const Text('持续前倾、驼背或歪头时提醒'),
+                      value: settings.postureAlerts,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(postureAlerts: value),
                       ),
-                      child: Column(
-                        children: [
-                          ToggleRow(
-                            icon: Icons.accessibility_new_rounded,
-                            title: '坐姿提醒',
-                            subtitle: '头前伸、驼背、歪头等姿态持续时提醒',
-                            value: s.postureAlerts,
-                            onChanged: (v) => controller.updateSettings(
-                              s.copyWith(postureAlerts: v),
-                            ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.timer_outlined),
+                      title: const Text('久坐提醒'),
+                      subtitle: Text(
+                        '连续坐 ${settings.sitReminderMinutes} 分钟后提示起身',
+                      ),
+                      value: settings.sedentaryAlerts,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(sedentaryAlerts: value),
+                      ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.volume_up_outlined),
+                      title: const Text('提示音'),
+                      subtitle: const Text('使用系统提示音，不上传声音'),
+                      value: settings.sound,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(sound: value),
+                      ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.vibration_rounded),
+                      title: const Text('触感反馈'),
+                      subtitle: const Text('提醒时轻轻震动一下'),
+                      value: settings.haptics,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(haptics: value),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionTitle('检测'),
+              Card(
+                color: scheme.surfaceContainerLow,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.center_focus_strong_rounded),
+                      title: const Text('视角偏好'),
+                      subtitle: const Text('自动会根据肩宽和耳朵可见性判断'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: SegmentedButton<PostureView>(
+                        segments: const [
+                          ButtonSegment(
+                            value: PostureView.auto,
+                            label: Text('自动'),
                           ),
-                          ToggleRow(
-                            icon: Icons.timer_outlined,
-                            title: '久坐提醒',
-                            subtitle: '连续坐着达到设定时长后，提示起身',
-                            value: s.sedentaryAlerts,
-                            onChanged: (v) => controller.updateSettings(
-                              s.copyWith(sedentaryAlerts: v),
-                            ),
+                          ButtonSegment(
+                            value: PostureView.front,
+                            label: Text('正面'),
                           ),
-                          ToggleRow(
-                            icon: Icons.volume_up_outlined,
-                            title: '提示音',
-                            subtitle: '使用系统提示音，不上传声音',
-                            value: s.sound,
-                            onChanged: (v) =>
-                                controller.updateSettings(s.copyWith(sound: v)),
-                          ),
-                          ToggleRow(
-                            icon: Icons.vibration_rounded,
-                            title: '触感反馈',
-                            subtitle: '提醒时轻轻震动一下',
-                            value: s.haptics,
-                            onChanged: (v) => controller.updateSettings(
-                              s.copyWith(haptics: v),
-                            ),
+                          ButtonSegment(
+                            value: PostureView.side,
+                            label: Text('侧面'),
                           ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    const SectionHeader(
-                      title: '检测',
-                      subtitle: '根据你的桌面和使用习惯调整。',
-                    ),
-                    SoftCard(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '视角',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '自动会根据肩宽和耳朵可见性判断。',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(
-                                width: 156,
-                                child: SegmentedControl<PostureView>(
-                                  values: const [
-                                    PostureView.auto,
-                                    PostureView.front,
-                                    PostureView.side,
-                                  ],
-                                  selected: s.viewPreference,
-                                  labelFor: (v) => v.label,
-                                  onChanged: (v) => controller.updateSettings(
-                                    s.copyWith(viewPreference: v),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _SliderRow(
-                            title: '提醒灵敏度',
-                            value: s.sensitivity,
-                            label: s.sensitivity <= 0.9
-                                ? '宽松'
-                                : (s.sensitivity >= 1.15 ? '敏感' : '标准'),
-                            onChanged: (v) => controller.updateSettings(
-                              s.copyWith(sensitivity: v),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _SliderRow(
-                            title: '久坐时长',
-                            value: s.sitReminderMinutes.toDouble(),
-                            min: 20,
-                            max: 90,
-                            divisions: 14,
-                            label: '${s.sitReminderMinutes} 分钟',
-                            onChanged: (v) => controller.updateSettings(
-                              s.copyWith(sitReminderMinutes: v.round()),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          SettingValueRow(
-                            icon: Icons.center_focus_strong_rounded,
-                            title: '校准坐姿',
-                            subtitle: '用 5 秒记录你的自然坐姿基线',
-                            value: '开始',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CalibrationPage(
-                                  onCompleted: () {
-                                    Navigator.of(context).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('校准完成，已记录你的自然坐姿'),
-                                      ),
-                                    );
-                                  },
-                                ),
+                        selected: {settings.viewPreference},
+                        onSelectionChanged: (selection) =>
+                            controller.updateSettings(
+                              settings.copyWith(
+                                viewPreference: selection.first,
                               ),
                             ),
+                        showSelectedIcon: false,
+                        expandedInsets: EdgeInsets.zero,
+                        style: ButtonStyle(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(0, 48),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    const SectionHeader(title: '数据'),
-                    SoftCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 4,
-                      ),
-                      child: Column(
-                        children: [
-                          SettingValueRow(
-                            icon: Icons.storage_outlined,
-                            title: '记录存储',
-                            subtitle: '只在本机保存分数和姿态片段，不保存视频',
-                            value: '${controller.sessions.length} 次',
-                            onTap: () {},
-                          ),
-                          SettingValueRow(
-                            icon: Icons.delete_outline_rounded,
-                            title: '清空记录',
-                            subtitle: '删除本机的所有监测记录',
-                            value: '',
-                            onTap: () => _confirmClear(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    const SectionHeader(title: '关于'),
-                    SoftCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 4,
-                      ),
-                      child: const Column(
-                        children: [
-                          SettingValueRow(
-                            icon: Icons.privacy_tip_outlined,
-                            title: '隐私说明',
-                            subtitle: '无账号、无云端、无广告；断网也能用',
-                            value: '查看',
-                            onTap: _noop,
-                          ),
-                          SettingValueRow(
-                            icon: Icons.info_outline_rounded,
-                            title: '脊线',
-                            subtitle: '纯本地视觉坐姿提醒 · MiSans 字体',
-                            value: '0.1.0',
-                            onTap: _noop,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Center(
-                      child: Text(
-                        '坐得久，也要坐得好。',
-                        style: TextStyle(
-                          fontSize: 11,
-                          letterSpacing: 1.2,
-                          color: AppColors.muted.withValues(alpha: 0.65),
                         ),
                       ),
                     ),
-                  ]),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.polyline_outlined),
+                      title: const Text('显示骨架'),
+                      subtitle: const Text('调试用，默认关闭；不同机型左右映射可能不同'),
+                      value: settings.showSkeleton,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(showSkeleton: value),
+                      ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    _SliderTile(
+                      title: '提醒灵敏度',
+                      subtitle: _sensitivityLabel(settings.sensitivity),
+                      value: settings.sensitivity,
+                      min: 0.7,
+                      max: 1.3,
+                      divisions: 6,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(sensitivity: value),
+                      ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    _SliderTile(
+                      title: '久坐间隔',
+                      subtitle: '${settings.sitReminderMinutes} 分钟',
+                      value: settings.sitReminderMinutes.toDouble(),
+                      min: 20,
+                      max: 90,
+                      divisions: 14,
+                      onChanged: (value) => controller.updateSettings(
+                        settings.copyWith(sitReminderMinutes: value.round()),
+                      ),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    const ListTile(
+                      enabled: false,
+                      leading: Icon(Icons.tune_rounded),
+                      title: Text('校准坐姿'),
+                      subtitle: Text('校准接口准备中，当前使用默认阈值'),
+                      trailing: Icon(Icons.hourglass_empty_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionTitle('数据'),
+              Card(
+                color: scheme.surfaceContainerLow,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.storage_outlined),
+                      title: const Text('记录存储'),
+                      subtitle: Text('本机保存 ${controller.sessions.length} 次监测'),
+                      trailing: const Icon(Icons.lock_outline_rounded),
+                    ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    ListTile(
+                      leading: Icon(
+                        Icons.delete_outline_rounded,
+                        color: scheme.error,
+                      ),
+                      title: Text(
+                        '清空记录',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                      onTap: () => _confirmClear(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionTitle('关于'),
+              Card(
+                color: scheme.surfaceContainerLow,
+                child: const Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(Icons.privacy_tip_outlined),
+                      title: Text('隐私说明'),
+                      subtitle: Text('无账号、无云端、无广告；断网也能用'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.info_outline_rounded),
+                      title: Text('脊线'),
+                      subtitle: Text('纯本地视觉坐姿提醒 · MiSans 字体'),
+                      trailing: Text('0.1.0'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Center(
+                child: Text(
+                  '坐得久，也要坐得好。',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    letterSpacing: 1.0,
+                  ),
                 ),
               ),
             ],
@@ -269,182 +249,98 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  static void _noop() {}
+  String _sensitivityLabel(double value) {
+    if (value <= 0.9) return '宽松';
+    if (value >= 1.15) return '敏感';
+    return '标准';
+  }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showDialog<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        margin: const EdgeInsets.all(12),
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.lineStrong,
-                borderRadius: BorderRadius.circular(2),
-              ),
+      builder: (context) => AlertDialog(
+        title: const Text('清空所有记录？'),
+        content: const Text('这不会影响你的设置，但本机保存的历史会消失。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            const SizedBox(height: 20),
-            Text('清空所有记录？', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(
-              '这不会影响你的设置，但本机保存的历史会消失。',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('取消'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.bad,
-                    ),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('清空'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清空'),
+          ),
+        ],
       ),
     );
     if (ok == true) await controller.clearSessionData();
   }
 }
 
-class _PrivacyCard extends StatelessWidget {
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft.withValues(alpha: 0.56),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Icon(
-              Icons.lock_outline_rounded,
-              size: 18,
-              color: AppColors.primaryDeep,
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '本地模式',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(width: 7),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '模型随 App 一起安装，画面不出手机。没有账号，也没有云端上传。',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(height: 1.55),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }
 
-class _SliderRow extends StatelessWidget {
-  const _SliderRow({
+class _SliderTile extends StatelessWidget {
+  const _SliderTile({
     required this.title,
+    required this.subtitle,
     required this.value,
-    required this.label,
+    required this.min,
+    required this.max,
+    required this.divisions,
     required this.onChanged,
-    this.min = 0.7,
-    this.max = 1.3,
-    this.divisions = 6,
   });
 
   final String title;
+  final String subtitle;
   final double value;
-  final String label;
-  final ValueChanged<double> onChanged;
   final double min;
   final double max;
   final int divisions;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.inkSoft,
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title)),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
-            ),
-            const Spacer(),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primaryDeep,
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          onChanged: onChanged,
-        ),
-      ],
+            ],
+          ),
+          Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: subtitle,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

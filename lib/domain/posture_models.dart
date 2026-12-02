@@ -302,6 +302,7 @@ class AppSettings {
     this.postureDelaySeconds = 12,
     this.dailyGoalMinutes = 240,
     this.didOnboard = false,
+    this.showSkeleton = false,
   });
 
   final bool postureAlerts;
@@ -315,6 +316,9 @@ class AppSettings {
   final int dailyGoalMinutes;
   final bool didOnboard;
 
+  /// 调试用骨架叠加。不同机型的镜像映射可能不同，默认关闭。
+  final bool showSkeleton;
+
   AppSettings copyWith({
     bool? postureAlerts,
     bool? sedentaryAlerts,
@@ -326,6 +330,7 @@ class AppSettings {
     int? postureDelaySeconds,
     int? dailyGoalMinutes,
     bool? didOnboard,
+    bool? showSkeleton,
   }) {
     return AppSettings(
       postureAlerts: postureAlerts ?? this.postureAlerts,
@@ -338,6 +343,7 @@ class AppSettings {
       postureDelaySeconds: postureDelaySeconds ?? this.postureDelaySeconds,
       dailyGoalMinutes: dailyGoalMinutes ?? this.dailyGoalMinutes,
       didOnboard: didOnboard ?? this.didOnboard,
+      showSkeleton: showSkeleton ?? this.showSkeleton,
     );
   }
 
@@ -352,6 +358,7 @@ class AppSettings {
     'postureDelaySeconds': postureDelaySeconds,
     'dailyGoalMinutes': dailyGoalMinutes,
     'didOnboard': didOnboard,
+    'showSkeleton': showSkeleton,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -369,6 +376,7 @@ class AppSettings {
       postureDelaySeconds: json['postureDelaySeconds'] as int? ?? 12,
       dailyGoalMinutes: json['dailyGoalMinutes'] as int? ?? 240,
       didOnboard: json['didOnboard'] as bool? ?? false,
+      showSkeleton: json['showSkeleton'] as bool? ?? false,
     );
   }
 }

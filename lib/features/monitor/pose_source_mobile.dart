@@ -26,7 +26,7 @@ class MlKitPoseSource implements PoseSource {
   bool get isDemo => false;
 
   @override
-  bool get mirrored => false;
+  bool get mirrored => _facing == PoseCameraFacing.front;
 
   @override
   bool get isReady => _ready;
@@ -127,13 +127,21 @@ class MlKitPoseSource implements PoseSource {
     if (previewSize == null) {
       return CameraPreview(controller);
     }
-    // 用 cover 填满卡片，保持比例不拉伸。
+    // 用 cover 填满卡片，保持比例不拉伸；前置默认镜像，符合照镜子的直觉。
+    Widget preview = CameraPreview(controller);
+    if (mirrored) {
+      preview = Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.diagonal3Values(-1, 1, 1),
+        child: preview,
+      );
+    }
     return FittedBox(
       fit: BoxFit.cover,
       child: SizedBox(
         width: previewSize.height,
         height: previewSize.width,
-        child: CameraPreview(controller),
+        child: preview,
       ),
     );
   }

@@ -41,7 +41,6 @@ class SpineLineApp extends StatelessWidget {
           'settings' => 2,
           _ => 0,
         },
-        openMonitorOnStart: preview == 'monitor',
       );
     }
 
@@ -49,6 +48,7 @@ class SpineLineApp extends StatelessWidget {
       title: '脊线',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      themeMode: ThemeMode.dark,
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: const [

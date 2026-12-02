@@ -213,14 +213,35 @@ class SkeletonPainter extends CustomPainter {
     required this.accent,
     this.showGuides = true,
     this.mirrored = false,
+    this.debugSkeleton = false,
   });
 
   final PoseFrame? frame;
   final Color accent;
   final bool showGuides;
   final bool mirrored;
+  final bool debugSkeleton;
 
-  static const _bones = <List<Joint>>[
+  static const _coreBones = <List<Joint>>[
+    [Joint.leftEar, Joint.leftShoulder],
+    [Joint.rightEar, Joint.rightShoulder],
+    [Joint.leftShoulder, Joint.rightShoulder],
+    [Joint.leftShoulder, Joint.leftHip],
+    [Joint.rightShoulder, Joint.rightHip],
+    [Joint.leftHip, Joint.rightHip],
+  ];
+
+  static const _coreJoints = <Joint>{
+    Joint.leftEar,
+    Joint.rightEar,
+    Joint.leftShoulder,
+    Joint.rightShoulder,
+    Joint.leftHip,
+    Joint.rightHip,
+    Joint.nose,
+  };
+
+  static const _debugBones = <List<Joint>>[
     [Joint.leftEar, Joint.leftEyeInner],
     [Joint.leftEyeInner, Joint.leftEye],
     [Joint.leftEye, Joint.leftEyeOuter],
@@ -322,14 +343,14 @@ class SkeletonPainter extends CustomPainter {
         );
         final midHip = Offset((hipL.dx + hipR.dx) / 2, (hipL.dy + hipR.dy) / 2);
         final guide = Paint()
-          ..color = AppColors.white.withValues(alpha: 0.22)
+          ..color = Colors.white.withValues(alpha: 0.22)
           ..strokeWidth = 1
           ..style = PaintingStyle.stroke;
         canvas.drawLine(midShoulder, midHip, guide);
         canvas.drawCircle(
           midShoulder,
           4,
-          Paint()..color = AppColors.white.withValues(alpha: 0.55),
+          Paint()..color = Colors.white.withValues(alpha: 0.55),
         );
       }
     }
@@ -345,7 +366,8 @@ class SkeletonPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    for (final bone in _bones) {
+    final bones = debugSkeleton ? _debugBones : _coreBones;
+    for (final bone in bones) {
       final a = point(bone[0]);
       final b = point(bone[1]);
       if (a == null || b == null) continue;
@@ -353,9 +375,10 @@ class SkeletonPainter extends CustomPainter {
       canvas.drawLine(a, b, bonePaint);
     }
 
-    final jointPaint = Paint()..color = AppColors.white;
+    final jointPaint = Paint()..color = Colors.white;
     final jointCore = Paint()..color = accent;
-    for (final joint in Joint.values) {
+    final joints = debugSkeleton ? Joint.values : _coreJoints;
+    for (final joint in joints) {
       final p = point(joint);
       if (p == null) continue;
       canvas.drawCircle(p, 4.5, jointPaint);
@@ -375,7 +398,9 @@ class SkeletonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant SkeletonPainter oldDelegate) =>
-      oldDelegate.frame != frame || oldDelegate.accent != accent;
+      oldDelegate.frame != frame ||
+      oldDelegate.accent != accent ||
+      oldDelegate.debugSkeleton != debugSkeleton;
 }
 
 class DemoCameraScene extends StatelessWidget {
@@ -405,12 +430,12 @@ class _DemoScenePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFDDE9D8), Color(0xFFF4F0E2), Color(0xFFE8EFE0)],
+        colors: [Color(0xFF1A2028), Color(0xFF12161D), Color(0xFF171E25)],
       ).createShader(rect);
     canvas.drawRect(rect, bg);
 
     // 窗光
-    final window = Paint()..color = Colors.white.withValues(alpha: 0.32);
+    final window = Paint()..color = Colors.white.withValues(alpha: 0.05);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(
@@ -427,20 +452,20 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.20, size.height * 0.05),
       Offset(size.width * 0.20, size.height * 0.43),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.26)
+        ..color = Colors.white.withValues(alpha: 0.08)
         ..strokeWidth = 1,
     );
     canvas.drawLine(
       Offset(size.width * 0.06, size.height * 0.22),
       Offset(size.width * 0.34, size.height * 0.22),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.26)
+        ..color = Colors.white.withValues(alpha: 0.08)
         ..strokeWidth = 1,
     );
 
     // 书桌
     final desk = Paint()
-      ..color = const Color(0xFFB9A980).withValues(alpha: 0.70);
+      ..color = const Color(0xFF53606C).withValues(alpha: 0.64);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(
@@ -460,7 +485,7 @@ class _DemoScenePainter extends CustomPainter {
         size.width * 0.035,
         size.height * 0.24,
       ),
-      Paint()..color = const Color(0xFF8F7E5A).withValues(alpha: 0.55),
+      Paint()..color = const Color(0xFF3F4955).withValues(alpha: 0.8),
     );
     canvas.drawRect(
       Rect.fromLTWH(
@@ -469,12 +494,12 @@ class _DemoScenePainter extends CustomPainter {
         size.width * 0.035,
         size.height * 0.24,
       ),
-      Paint()..color = const Color(0xFF8F7E5A).withValues(alpha: 0.55),
+      Paint()..color = const Color(0xFF3F4955).withValues(alpha: 0.8),
     );
 
     // 椅子
     final chair = Paint()
-      ..color = AppColors.primaryDark.withValues(alpha: 0.86)
+      ..color = const Color(0xFF8794A0).withValues(alpha: 0.72)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 13
       ..strokeCap = StrokeCap.round;
@@ -494,7 +519,7 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.40, size.height * 0.73),
       Offset(size.width * 0.34, size.height * 0.93),
       Paint()
-        ..color = AppColors.primaryDark.withValues(alpha: 0.65)
+        ..color = const Color(0xFF697581).withValues(alpha: 0.7)
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
@@ -502,7 +527,7 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.54, size.height * 0.73),
       Offset(size.width * 0.68, size.height * 0.90),
       Paint()
-        ..color = AppColors.primaryDark.withValues(alpha: 0.65)
+        ..color = const Color(0xFF697581).withValues(alpha: 0.7)
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
@@ -514,7 +539,7 @@ class _DemoScenePainter extends CustomPainter {
 
     // 侧坐的人形，粗笔触表达，真正的细节交给骨架层。
     final body = Paint()
-      ..color = const Color(0xFF355345).withValues(alpha: 0.85)
+      ..color = const Color(0xFF91C7A6).withValues(alpha: 0.78)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 24
       ..strokeCap = StrokeCap.round;
@@ -536,19 +561,19 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.49, size.height * 0.39),
       Offset(size.width * 0.67, size.height * 0.57),
       Paint()
-        ..color = const Color(0xFF355345).withValues(alpha: 0.82)
+        ..color = const Color(0xFF91C7A6).withValues(alpha: 0.78)
         ..strokeWidth = 15
         ..strokeCap = StrokeCap.round,
     );
     canvas.drawCircle(
       Offset(size.width * 0.55, size.height * 0.22),
       26,
-      Paint()..color = const Color(0xFF355345).withValues(alpha: 0.88),
+      Paint()..color = const Color(0xFF91C7A6).withValues(alpha: 0.82),
     );
 
     // 桌面绿植
     final pot = Paint()
-      ..color = const Color(0xFFCA8F5B).withValues(alpha: 0.85);
+      ..color = const Color(0xFFB58B5E).withValues(alpha: 0.82);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(size.width * 0.80, size.height * 0.57, 26, 30),
@@ -557,7 +582,7 @@ class _DemoScenePainter extends CustomPainter {
       pot,
     );
     final leaf = Paint()
-      ..color = AppColors.primary.withValues(alpha: 0.55)
+      ..color = const Color(0xFF7DD3A4).withValues(alpha: 0.62)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
@@ -589,7 +614,7 @@ class _DemoScenePainter extends CustomPainter {
           LinearGradient(
             colors: [
               Colors.white.withValues(alpha: 0),
-              Colors.white.withValues(alpha: 0.22),
+              Colors.white.withValues(alpha: 0.08),
               Colors.white.withValues(alpha: 0),
             ],
             begin: Alignment.topCenter,
@@ -609,7 +634,7 @@ class _DemoScenePainter extends CustomPainter {
   }
 
   void _paintFrontFigure(Canvas canvas, Size size) {
-    final dark = const Color(0xFF355345).withValues(alpha: 0.84);
+    final dark = const Color(0xFF91C7A6).withValues(alpha: 0.78);
     final body = Paint()
       ..color = dark
       ..style = PaintingStyle.stroke
@@ -626,7 +651,7 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.33, size.height * 0.26),
       Offset(size.width * 0.33, size.height * 0.74),
       Paint()
-        ..color = AppColors.primaryDark.withValues(alpha: 0.30)
+        ..color = const Color(0xFF697581).withValues(alpha: 0.45)
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round,
     );
@@ -634,7 +659,7 @@ class _DemoScenePainter extends CustomPainter {
       Offset(size.width * 0.67, size.height * 0.26),
       Offset(size.width * 0.67, size.height * 0.74),
       Paint()
-        ..color = AppColors.primaryDark.withValues(alpha: 0.30)
+        ..color = const Color(0xFF697581).withValues(alpha: 0.45)
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round,
     );
@@ -703,7 +728,7 @@ class _DemoScenePainter extends CustomPainter {
 
     // 桌面和绿植在画面两侧，不挡住坐姿。
     final desk = Paint()
-      ..color = const Color(0xFFB9A980).withValues(alpha: 0.52);
+      ..color = const Color(0xFF53606C).withValues(alpha: 0.6);
     canvas.drawRect(
       Rect.fromLTWH(
         0,

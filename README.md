@@ -6,27 +6,28 @@
 
 ## 现在能跑什么
 
-- Flutter UI：今日、趋势、实时监测、本次小结、设置、坐姿校准。
+- Flutter UI：Material 3 深色界面，一级导航为「监测 / 趋势 / 设置」，另有本次小结与校准页面。
 - Web 预览：`createPoseSource()` 自动切到 `DemoPoseSource`，不调用摄像头，用于看界面和交互。
 - Android：`camera` 取帧 + `google_mlkit_pose_detection` 在设备端推理，33 个关键点回传给纯 Dart `PostureEngine`；默认使用**前置摄像头**，也可在监测页切后置。
 - Android 兼容修复：ML Kit acceleration 带来的 WorkManager 2.7.0 在 Android 16/17 上会在启动时创建 `WorkDatabase` 崩溃，已在 Gradle 里统一提升到 WorkManager 2.12.0；同时只打包 ML Kit base 模型，避免 accurate beta5 的启动 native crash。
 - 坐姿提醒状态机：连续异常去抖、提醒冷却、暂停/继续、久坐计时、本次记录。
-- 骨架与分数平滑：`PoseSmoother` 自适应 EMA 抑制关键点抖动，实时分数再做低通，画面数字不会在阈值附近乱跳；ML Kit 的 `position3D` 按旋转后的像素空间归一化，骨架现在按 CameraPreview 的 cover 裁切对齐到人物。
+- 骨架与分数平滑：`PoseSmoother` 自适应 EMA 抑制关键点抖动，实时分数再做低通，画面数字不会在阈值附近乱跳；ML Kit 的 `position3D` 按旋转后的像素空间归一化，骨架按 CameraPreview 的 cover 裁切对齐。
+- 骨架叠加默认关闭；需要调试时在「设置 → 检测 → 显示骨架」打开。不同机型的前置镜像链路可能不同，默认不展示以免误导。
 - 本地持久化：`shared_preferences` 保存设置和每次监测的分数/问题时长。
 
 > 这是产品级原型，不是医疗器械。阈值和提醒策略应在真实用户、真实工位和不同机型上做一轮校准后再上线。
 
 ## 界面预览
 
-![脊线界面总览](docs/screens/overview.png)
+Material 3 深色、监测优先的界面：
 
-| 今日 | 趋势 | 实时监测 |
+| 监测 | 趋势 | 设置 |
 | --- | --- | --- |
-| ![今日](docs/screens/01-home.png) | ![趋势](docs/screens/02-trends.png) | ![实时监测](docs/screens/04-monitor.png) |
+| ![监测](docs/screens/04-monitor.png) | ![趋势](docs/screens/02-trends.png) | ![设置](docs/screens/03-settings.png) |
 
-| 本次小结 | 设置 | 校准 |
-| --- | --- | --- |
-| ![本次小结](docs/screens/05-summary.png) | ![设置](docs/screens/03-settings.png) | ![校准](docs/screens/06-calibration.png) |
+| 本次小结 | 校准 |
+| --- | --- |
+| ![本次小结](docs/screens/05-summary.png) | ![校准](docs/screens/06-calibration.png) |
 
 ## 快速运行
 
@@ -57,10 +58,10 @@ Android 构建说明：Flutter 3.47 模板使用 AGP 9.1 / Gradle 9.3.1，需要
 
 已构建的 Android release（debug key 签名，可直接侧载测试）：
 
-- **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.0>
-- `dist/SpineLine-0.1.0-arm64.apk`（39.0MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
-- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.1MB，较老设备）
-- `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.5MB，模拟器）
+- **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.2>
+- `dist/SpineLine-0.1.2-arm64.apk`（39.3MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
+- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.4MB，较老设备）
+- `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.9MB，模拟器）
 
 安装前请确认手机允许安装未知来源应用；如果是覆盖之前用于调试的旧包，建议先卸载旧版再安装，避免旧的测试记录残留。首次打开需要授予相机权限。当前 release 包只声明 `CAMERA` 和 `WAKE_LOCK` 权限，没有网络、存储、录音权限。默认使用**前置摄像头**，监测页右上角可切换后置。
 
@@ -77,8 +78,8 @@ Android 17 / HyperOS 4 实测修复记录：
 ```text
 lib/
   core/
-    theme/              # 颜色、字号、圆角、组件基线
-    widgets/            # SoftCard、ScoreRing、骨架屏、图表等
+    theme/              # M3 ColorScheme、type scale、组件主题
+    widgets/            # 骨架绘制等
   domain/
     posture_models.dart # 33 关节、评估结果、设置、会话记录
     posture_engine.dart # 纯 Dart 坐姿分析（正面/侧面/自动）
@@ -88,7 +89,6 @@ lib/
   state/
     app_controller.dart # 设置、历史、今日统计
   features/
-    home/               # 今日
     trends/             # 趋势
     monitor/            # 实时监测 + 姿态源适配
     summary/            # 本次小结
@@ -124,6 +124,6 @@ docs/
 - `google_mlkit_pose_detection` 当前只打包 base 模型：`pose-detection-accurate:18.0.0-beta5` 在部分设备（已知 Pixel 6 系列，以及部分 Android 16/17 ROM）只要打包进 APK 就可能在启动阶段 native crash，即使没有调用 accurate。首版以 base 实时流为准，后续可以在确认安全的机型白名单上再加 accurate。
 - 侧面视角下，若只拍到上半身，髋角与腿部交叉不可用，App 会自动降级为头前伸/躯干角度。
 - 目前为规则 + 校准方案，阈值未做临床验证；建议在真实用户上收集匿名关键点统计后再训练轻量时序模型。
-- 校准页已经是完整的产品流程和视觉稿；真机 5 秒基线采集接口在 `CalibrationBaseline` 中预留，首版未把摄像头校准帧写入设置，M1 接上即可。
+- 校准页当前是 M3 说明页，按钮显示「校准接口准备中」，因为 `CalibrationBaseline` 还没有接入 UI 采集流程；接上基线后即可启用真实校准。
 - 背景活动、旁人入镜可能影响单人体姿态；后续可加多人体筛选和画面质量提示。
 - 见 `docs/SOLUTION.md` 的「验证计划」与「路线图」。
