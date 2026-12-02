@@ -59,7 +59,7 @@ Android 构建说明：Flutter 3.47 模板使用 AGP 9.1 / Gradle 9.3.1，需要
 已构建的 Android release（**release keystore 签名**，可直接侧载测试）：
 
 - **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.2>
-- `dist/SpineLine-0.1.2-arm64.apk`（39.3MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
+- `dist/SpineLine-0.1.2-arm64.apk`（39.4MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
 - `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.4MB，较老设备）
 - `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.9MB，模拟器）
 
