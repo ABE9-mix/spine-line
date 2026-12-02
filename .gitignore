@@ -51,5 +51,10 @@ app.*.map.json
 /dist/
 /android/local.properties
 
+# Release signing secrets / keystore
+/android/key.properties
+/android/keystore/
+*.jks
+
 # Gradle local reports
 /android/build/

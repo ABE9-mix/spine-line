@@ -56,14 +56,16 @@ Android 构建说明：Flutter 3.47 模板使用 AGP 9.1 / Gradle 9.3.1，需要
 
 ## 安装包
 
-已构建的 Android release（debug key 签名，可直接侧载测试）：
+已构建的 Android release（**release keystore 签名**，可直接侧载测试）：
 
 - **GitHub Release**：<https://github.com/ABE9-mix/spine-line/releases/tag/v0.1.2>
 - `dist/SpineLine-0.1.2-arm64.apk`（39.3MB，绝大多数现代安卓手机；源文件在 `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`）
 - `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`（33.4MB，较老设备）
 - `build/app/outputs/flutter-apk/app-x86_64-release.apk`（41.9MB，模拟器）
 
-安装前请确认手机允许安装未知来源应用；如果是覆盖之前用于调试的旧包，建议先卸载旧版再安装，避免旧的测试记录残留。首次打开需要授予相机权限。当前 release 包只声明 `CAMERA` 和 `WAKE_LOCK` 权限，没有网络、存储、录音权限。默认使用**前置摄像头**，监测页右上角可切换后置。
+安装前请确认手机允许安装未知来源应用；签名已从 debug key 换成独立 release keystore，**从旧 debug 签名版本升级必须先卸载旧版**，否则 Android 会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。首次打开需要授予相机权限。当前 release 包只声明 `CAMERA` 和 `WAKE_LOCK` 权限，没有网络、存储、录音权限。默认使用**前置摄像头**，监测页右上角可切换后置。
+
+签名密钥位于本机 `android/keystore/spine-line-release.jks`，密码配置在 `android/key.properties`，两者都被 `.gitignore` 排除，不会提交到仓库；克隆仓库后按 `android/key.properties.example` 配置自己的 keystore。缺少配置时 release 会回退到 debug key，仅供本地调试，不要用于发布。
 
 Android 17 / HyperOS 4 实测修复记录：
 
